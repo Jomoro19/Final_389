@@ -150,18 +150,22 @@ def page_executive():
 """)
 
     st.markdown("### Segment headlines")
-    cards = st.columns(3)
-    sorted_prof = prof.sort_values("friction_index")
-    for i, (_, r) in enumerate(sorted_prof.iterrows()):
-        with cards[i]:
-            color = TIER_COLOR[r["service_tier"]]
-            st.markdown(f"<div class='metric-card' style='border-left-color:{color}'>"
-                        f"<span class='tier-pill' style='background:{color}'>{r['service_tier']}</span>"
-                        f"<h3 style='margin:0.4rem 0 0.2rem 0'>{r['segment_name']}</h3>"
-                        f"<div>{int(r['n_pages'])} pages · {int(r['sessions_total']):,} sessions</div>"
-                        f"<div>Friction: <b>{r['friction_index']:.0f}</b>/100 · "
-                        f"Engagement: <b>{r['engagement_score']:.0f}</b>/100</div>"
-                        f"</div>", unsafe_allow_html=True)
+    sorted_prof = prof.sort_values("friction_index").reset_index(drop=True)
+    # Lay out cards in rows of 3 so we don't crash when there are more than 3 segments.
+    cols_per_row = 3
+    for row_start in range(0, len(sorted_prof), cols_per_row):
+        row = sorted_prof.iloc[row_start:row_start + cols_per_row]
+        cards = st.columns(cols_per_row)
+        for j, (_, r) in enumerate(row.iterrows()):
+            with cards[j]:
+                color = TIER_COLOR[r["service_tier"]]
+                st.markdown(f"<div class='metric-card' style='border-left-color:{color}'>"
+                            f"<span class='tier-pill' style='background:{color}'>{r['service_tier']}</span>"
+                            f"<h3 style='margin:0.4rem 0 0.2rem 0'>{r['segment_name']}</h3>"
+                            f"<div>{int(r['n_pages'])} pages · {int(r['sessions_total']):,} sessions</div>"
+                            f"<div>Friction: <b>{r['friction_index']:.0f}</b>/100 · "
+                            f"Engagement: <b>{r['engagement_score']:.0f}</b>/100</div>"
+                            f"</div>", unsafe_allow_html=True)
 
     st.markdown("### Sessions by segment")
     fig = px.bar(sorted_prof, x="sessions_total", y="segment_name", orientation="h",
